@@ -1,0 +1,168 @@
+---
+import MainLayout from "@/engine/layout/Main.astro";
+import { CodeBlock } from "@/engine/components";
+---
+
+<MainLayout isShowPageHeading={false}>
+    <p>
+        Spänningen är olidlig<br /><br />
+        <count-down to="22:29:00"></count-down>
+    </p>
+
+    <div class="me hidden">
+        <br />
+        <CodeBlock
+            hideLang
+            code={`
+let me = {
+    namn: "Petter Envall",
+    anställd_på: "Mejsla AB",
+    jobbar_på: "Åklagarmyndigheten",
+    tidigare_jobb: ["Handelsbanken", "SBAB"],
+    gillar: ["musik", "programmering", "språk"],
+    misc: ["4 spaces", "semicolons are not optional"],
+};
+        `}
+        />
+    </div>
+</MainLayout>
+
+<template id="count-down-tpl">
+    <style>
+        :host {
+            --textcolor: inherit;
+        }
+        .hh,
+        .mm,
+        .ss {
+            font-weight: 900;
+            font-size: 1.5em;
+            font-family: "Courier New", Courier, monospace;
+            color: var(--textcolor);
+        }
+    </style>
+    <span class="hh">--</span>:<span class="mm">--</span>:<span class="ss"
+        >--</span
+    >
+</template>
+<script>
+    import confetti from "canvas-confetti";
+    customElements.define(
+        "count-down",
+        class Countdown extends HTMLElement {
+            constructor() {
+                super();
+                this.#root = this.attachShadow({ mode: "open" });
+                this.#tick = null;
+                this.#targetHH = 0;
+                this.#targetMM = 0;
+                this.#targetSS = 0;
+
+                this.#hh = null;
+                this.#mm = null;
+                this.#ss = null;
+            }
+
+            #root: ShadowRoot;
+            #hh: HTMLElement | null;
+            #mm: HTMLElement | null;
+            #ss: HTMLElement | null;
+            #tick: NodeJS.Timeout | null;
+            #targetHH: number;
+            #targetMM: number;
+            #targetSS: number;
+
+            connectedCallback() {
+                const tpl = document.querySelector("template")!;
+                this.#root.appendChild(tpl.content.cloneNode(true));
+                this.#hh = this.#root.querySelector(".hh")!;
+                this.#mm = this.#root.querySelector(".mm")!;
+                this.#ss = this.#root.querySelector(".ss")!;
+                const parts = this.getAttribute("to")?.split(":")!;
+                this.#targetHH = Number(parts[0])!;
+                this.#targetMM = Number(parts[1])!;
+                this.#targetSS = Number(parts[2])!;
+                this.#busystart();
+            }
+
+            disconnectedCallback() {
+                clearInterval(Number(this.#tick));
+            }
+
+            #busystart() {
+                const thisSecond = new Date().getSeconds();
+                const busystart = setInterval(() => {
+                    if (new Date().getSeconds() != thisSecond) {
+                        console.log("starting");
+                        clearInterval(busystart);
+                        this.#tick = setInterval(this.#render.bind(this), 1000);
+                    }
+                }, 1);
+            }
+            #done() {
+                clearInterval(Number(this.#tick));
+                confetti({
+                    particleCount: 200,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                });
+                document
+                    .querySelector(".me")
+                    ?.classList.toggle("hidden", false);
+            }
+
+            #calcDiff(): { hours: number; minutes: number; seconds: number } {
+                const now = new Date();
+                const [h, m, s] = [
+                    now.getHours(),
+                    now.getMinutes(),
+                    now.getSeconds(),
+                ];
+                const nowSeconds = s + m * 60 + h * 3600;
+                const targetSeconds =
+                    this.#targetSS +
+                    this.#targetMM * 60 +
+                    this.#targetHH * 3600;
+                const secondsLeft = targetSeconds - nowSeconds;
+                let seconds = secondsLeft;
+                const hours = Math.max(0, Math.floor(seconds / 3600));
+                seconds -= hours * 3600;
+                const minutes = Math.max(0, Math.floor(seconds / 60));
+                seconds -= minutes * 60;
+                seconds = Math.max(0, seconds);
+                return { hours, minutes, seconds };
+            }
+
+            #render() {
+                const diff = this.#calcDiff();
+                if (!(this.#hh && this.#mm && this.#ss)) {
+                    return;
+                }
+                this.#hh.innerText = String(diff.hours).padStart(2, "0");
+                this.#mm.innerText = String(diff.minutes).padStart(2, "0");
+                this.#ss.innerText = String(diff.seconds).padStart(2, "0");
+                if (diff.hours == 0 && diff.minutes == 0 && diff.seconds == 0) {
+                    this.#done();
+                }
+            }
+        },
+    );
+</script>
+
+<style>
+    p {
+        margin-top: 8em;
+        text-align: center;
+    }
+    .me {
+        opacity: 1;
+        scale: 1;
+        transition:
+            opacity 2s ease-in,
+            scale 2s ease-out;
+    }
+    .me.hidden {
+        scale: 0.1;
+        opacity: 0;
+    }
+</style>

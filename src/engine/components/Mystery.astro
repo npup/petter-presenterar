@@ -1,0 +1,150 @@
+---
+
+---
+
+
+<span class="wrap">
+
+    <span class="something s1 rotating r1">
+        <span class="pulsating p2">
+            <span class="circling">
+                <span class="blob b1"></span>
+            </span>
+        </span>
+    </span>
+
+    <span class="something s2 rotating r2">
+        <span class="blob b2"></span>
+    </span>
+    <span class="something s3 rotating r3">
+        <span class="pulsating p3">
+            <span class="blob b3"></span>
+        </span>
+    </span>
+
+    <span class="something s4 circling c1">
+        <span class="pulsating p1">
+            <span class="content">?</span>
+        </span>
+    </span>
+
+</span>
+
+
+<style>
+    .wrap {
+        display: inline-block;
+        position: relative;
+        width: 2em;
+        height: 2em;
+    }
+
+    .something {
+        position: absolute;
+    }
+    .s1 {
+        left: -.2em
+    }
+    .s2 {
+        right: -.2em;
+        top: .2em;
+    }.s3 {
+        right: -.5em;
+        bottom: -.1em;
+    }
+    .b1 {        
+    }
+    .r1 {
+        --rotating-direction: backwards;
+    }
+    .b2 {
+        
+    }
+
+    .content {
+        display:inline-block;
+        top: 0;
+        left: 0;
+        width: 2em;
+        height: 2em;
+        line-height: 2;
+        color: black;
+        position: relative;
+        background-color: var(--color, silver);
+        border-radius: 9em;
+        box-shadow: 0 0 6px 8px var(--color, silver);
+        text-align: center;
+        border: 1px solid var(--color, silver);
+        text-shadow: 1px 1px 2px white;
+    }
+    .blob {
+        display: inline-block;
+        background-color: var(--color, silver);
+        width: 1.3em;
+        height: 1em;
+        border-radius: .5em 50% 60% 33%;
+        box-shadow: 0 0 6px 8px var(--color, silver);
+        z-index: -1;
+    }
+    
+    .p1 {
+        --pulsating-scale--min: .9;
+        --pulsating-scale--max: 1.1;
+        --pulsating-speed: 4s;
+    }
+    .p2 {
+        --pulsating-scale--min: .9;
+        --pulsating-scale--max: 1.1;
+        --pulsating-speed: 6s;
+    }
+    .p2 {
+        --pulsating-scale--min: .9;
+        --pulsating-scale--max: 1.1;
+        --pulsating-speed: 8s;
+    }
+    .c1 {
+        --circling-direction: alternate;
+        --circling-timingfn: ease-in-out;
+    }
+
+    /** utility */
+    .circling {
+        display: inline-block;
+        animation: circling var(--circling-speed, 5s) var(--circling-timingfn, linear) infinite var(--circling-direction, forwards);
+    }
+    @keyframes circling {
+        0%   { transform: rotate(0deg)   translateX(var(--circling-width, 4px)) rotate(0deg); }
+        100% { transform: rotate(360deg) translateX(var(--circling-width, 4px)) rotate(-360deg); }
+    }
+
+    .pulsating {
+        display: inline-block;
+        animation: pulsating var(--pulsating-speed, 5s) var(--pulsating-timingfn, linear) infinite forwards;
+    }
+    @keyframes pulsating {
+        0% {
+            transform: scale(var(--pulsating-scale--min, .8));
+        }
+        50% {
+            transform: scale(var(--pulsating-scale--max, 1.3));
+        }
+        100% {
+            transform:  scale(var(--pulsating-scale--min, .8));
+        }
+    }
+
+    .rotating {
+        animation: rotating var(--rotating-speed, 5s) var(--rotating-timingfn, linear) infinite var(--rotating-direction, forwards);
+    }
+    @keyframes rotating {
+        0% {
+            transform: rotate(0deg);
+        }
+        100% {
+            transform:  rotate(360deg);
+        }
+    }
+
+    
+
+</style>

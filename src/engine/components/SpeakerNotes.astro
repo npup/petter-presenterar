@@ -1,0 +1,26 @@
+---
+
+---
+
+<section data-speaker-notes>
+    <slot />
+</section>
+
+<script>
+    import { presentation } from "@/presentation";
+
+    document.addEventListener("keyup", (e) => {
+        if (e.key == "?") {
+            presentation.toggleShowSpeakerNotes();
+        }
+    });
+</script>
+
+<style>
+    [data-speaker-notes] {
+        display: none;
+    }
+    html[speaker-notes--show] [data-speaker-notes] {
+        display: block;
+    }
+</style>

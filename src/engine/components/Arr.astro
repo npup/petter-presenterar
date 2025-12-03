@@ -1,0 +1,21 @@
+---
+interface Props {
+    left?: boolean;
+    right?: boolean;
+}
+---
+
+{
+    Astro.props.left ?
+    <span>&nbsp;&larr;&nbsp;</span> :
+    <span>&nbsp;&rarr;&nbsp;</span>
+}
+
+<style>
+    span {
+        font-size: 1.2em;
+        color: turquoise;
+        text-shadow: 1px 1px 1px mediumaquamarine;
+        transform: translateY(-3px);
+    }
+</style>

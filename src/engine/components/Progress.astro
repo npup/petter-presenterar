@@ -1,0 +1,48 @@
+---
+interface Props {
+    pageNr?: number;
+}
+
+import { presentation } from "@/presentation";
+
+import { getPageNrFromURL } from "@/engine/nav";
+const pageNr = Astro.props.pageNr ?? getPageNrFromURL(Astro.url);
+---
+
+<ol>
+    {
+        presentation.pages.slice(1).map((page, idx) => {
+            const path = `${idx + 1}_${page.name}`;
+            const title = `${idx + 1}: ${page.title}`;
+            return (
+                <li title={title} class={`${idx < pageNr ? "done" : ""}`}>
+                    <a href={path} />
+                </li>
+            );
+        })
+    }
+</ol>
+
+<style>
+    ol {
+        display: flex;
+        padding: 0;
+        list-style-type: none;
+        gap: 1px;
+        justify-content: center;
+    }
+    li {
+        flex: 1;
+        height: 0.75em;
+        border: 1px solid rgb(68, 235, 235);
+        background: transparent;
+    }
+    li.done {
+        background-color: green;
+    }
+    li a {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+</style>

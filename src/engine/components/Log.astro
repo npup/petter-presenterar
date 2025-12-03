@@ -1,0 +1,56 @@
+---
+import Box from "./Box.astro";
+interface Props {
+    name: string;
+    hide?: boolean;
+}
+
+const { name, hide = false} = Astro.props;
+
+
+
+---
+<Box heading={`Log ${name}`} bg="#333" hide={hide}>
+    <ul id={`log-${name}`}></ul>
+
+</Box>
+
+<style >
+    ul {
+        padding-left: 1em;
+        font-family: 'Courier New', Courier, monospace;
+    }
+    li {
+        margin-block-end: .25em;
+        
+    }
+</style>
+<script>
+import { logPresentation } from "@/console";
+
+    function getDebug(id: string) {
+        return function (...args: any[]) {
+            logDebug(id, ...args);
+        };
+    }
+    window.getDebug = getDebug;
+    function logDebug(id: string, ...args: any[]) {
+        const list = document.getElementById(`log-${id}`);
+        logPresentation("list is", list, {id, args})
+        if (list == null) {
+            return;
+        }
+        const cidAttr = list.getAttributeNames().find(attr => attr.startsWith("data-astro-cid"));
+        const item = document.createElement("li");
+        cidAttr && item.setAttribute(cidAttr, "");
+        item.innerHTML = args.map(arg => {
+            if (arg === undefined || arg === null) {
+                return `<code>${String(arg)}</code>`;
+            }
+            return arg;
+        }).join(", ");
+        list.append(item);
+        
+    }
+    window.logDebug = logDebug;
+</script>

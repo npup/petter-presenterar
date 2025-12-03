@@ -1,0 +1,31 @@
+@import url("_common.css");
+
+header,
+main,
+footer {
+    margin: 2em;
+}
+
+header {
+    text-align: center;
+    margin-block: 1em;
+}
+nav {
+    justify-content: center;
+    display: flex;
+    gap: 1em;
+}
+main {
+    min-height: calc(100vh - 200px);
+    margin-top: 1em;
+}
+footer {
+    text-align: center;
+}
+
+[data-reveal-item] {
+    display: none;
+}
+[data-reveal-item="shown"] {
+    display: revert;
+}

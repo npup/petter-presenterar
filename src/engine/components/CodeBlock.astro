@@ -1,0 +1,23 @@
+---
+import type { ComponentProps } from "astro/types";
+import { Code } from "astro:components"
+type BaseCodeProps = ComponentProps<typeof Code>;
+
+interface Props extends BaseCodeProps {
+    title?: string;
+    hideLang?: boolean;
+}
+const { lang = "js", title, hideLang = false } = Astro.props;
+
+const code = (Astro.props.code ?? "").trim();
+---
+
+<article class="astro-code-wrap">
+    { title == null ? null :
+        <p class="astro-code-wrap--title">{title}</p>
+    }
+    { hideLang ? null : 
+        <div class="astro-code-wrap--label"><code>{lang}</code>:</div>
+    }
+        <Code {...Astro.props } lang={lang} code={code} />
+</article>

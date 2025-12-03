@@ -1,0 +1,81 @@
+---
+import MainLayout from "@/engine/layout/Main.astro";
+import { Section } from "@/engine/components";
+---
+
+<MainLayout>
+    <Section>
+        <ul data-legend></ul>
+    </Section>
+
+    <script>
+        const Color = {
+            youAreHere: "red",
+            plan: "#aff",
+            intro: "orange",
+            examples: "lightgreen",
+            end: "yellow",
+        } as const;
+        const Texts: Record<keyof typeof Color, string> = {
+            youAreHere: "You are here",
+            plan: "Planering",
+            intro: "Intro",
+            examples: "Exempel",
+            end: "Slut",
+        };
+        let list: HTMLOListElement | null = null;
+        const legend =
+            document.querySelector<HTMLOListElement>("[data-legend]");
+        f();
+        g();
+
+        function f() {
+            const header = document.querySelector("header");
+            list = header
+                ?.querySelector("ol")
+                ?.cloneNode(true) as HTMLOListElement;
+            if (header == null || list == null || legend == null) {
+                return;
+            }
+
+            legend.parentNode?.insertBefore(list, legend);
+            const stepItems = Array.from(list.querySelectorAll("li"));
+
+            function _(length: number, value: string) {
+                return Array.from({ length }).map(() => value);
+            }
+
+            const colors = [
+                Color.youAreHere,
+                Color.plan,
+                Color.intro,
+                Color.examples,
+                Color.end,
+            ];
+            stepItems.forEach((item, idx) => {
+                item.style.backgroundColor = colors[idx]!;
+            });
+        }
+        function g() {
+            if (legend == null) {
+                return;
+            }
+            legend.style.marginTop = "3em";
+            Object.entries(Color).forEach(([type, color]) => {
+                const i = document.createElement("li");
+                i.style.display = "flex";
+                i.style.gap = "1em";
+                i.style.marginBottom = "1em";
+                const box = document.createElement("div");
+                box.style.width = "3em";
+                box.style.height = "1.5em";
+                box.style.backgroundColor = color;
+                i.append(box);
+                const text = document.createElement("div");
+                text.textContent = (Texts as any)[type];
+                i.append(text);
+                legend.append(i);
+            });
+        }
+    </script>
+</MainLayout>

@@ -1,0 +1,83 @@
+---
+import Arr from "@/components/Arr.astro";
+import "../styles/window-control.css";
+import { presentation } from "@/presentation";
+---
+
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Controls</title>
+    </head>
+    <body>
+        <header>
+            <div data-status-bar>
+                <div>{presentation.name}</div>
+                <div data-reveal-info="">Revealed:</div>
+            </div>
+            <nav>
+                <div class="prev">
+                    <span class="label"></span>
+                </div>
+                <div class="curr">
+                    <Arr left />
+                    <span class="label"></span>
+                    <Arr right />
+                </div>
+                <div class="next">
+                    <span class="label"></span>
+                </div>
+            </nav>
+        </header>
+
+        <main>
+            <div data-speaker-notes></div>
+        </main>
+        <script src="@/engine/window-control/index.ts"></script>
+    </body>
+</html>
+
+<style>
+    [data-speaker-notes] {
+        font-size: 90%;
+    }
+
+    nav {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+    }
+    nav > div {
+        flex: 1;
+        _outline: 1px solid pink;
+    }
+    .prev span,
+    .curr span,
+    .next span {
+        _outline: 1px solid pink;
+
+        padding: 0.25rem;
+    }
+    nav .prev {
+        font-size: 90%;
+        color: silver;
+        text-align: right;
+    }
+    nav .curr {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    nav .curr .label {
+        text-align: center;
+        display: flex;
+        flex-wrap: wrap;
+    }
+    nav .next {
+        font-size: 90%;
+        color: silver;
+        text-align: left;
+    }
+</style>

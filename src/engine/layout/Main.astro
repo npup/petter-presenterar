@@ -1,0 +1,53 @@
+---
+interface Props {
+    isShowPageHeading?: boolean;
+}
+
+const { isShowPageHeading = true } = Astro.props;
+
+import Progress from "@/components/Progress.astro";
+import "../styles/window-main.css";
+
+import { presentation } from "@/presentation";
+import { getPageNrFromURL } from "../nav";
+
+const pageNr = getPageNrFromURL(Astro.url);
+const page = presentation.pages[pageNr];
+---
+
+<!doctype html>
+<html lang={presentation.lang}>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>{presentation.name}</title>
+
+        <script src="@/engine/window-main/index.ts"></script>
+        <script src="@/engine/logging.ts"></script>
+
+        <script is:inline>
+            window.type = function type(value) {
+                return Object.prototype.toString.call(value);
+            };
+            window.asGlobal = function asGlobal(props) {
+                for (let [k, v] of Object.entries(props)) {
+                    window[k] = v;
+                }
+            };
+        </script>
+    </head>
+    <body>
+        <header>
+            <h1>{presentation.name}</h1>
+            <Progress />
+        </header>
+        <main>
+            {isShowPageHeading ? <h2>{page.title}</h2> : null}
+            <slot />
+        </main>
+        <footer>
+            &copy; {new Date().getFullYear()}
+            {presentation.author}
+        </footer>
+    </body>
+</html>

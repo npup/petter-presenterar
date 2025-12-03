@@ -1,0 +1,35 @@
+@import url("_common.css");
+
+body {
+    padding-inline: 2rem;
+}
+header {
+    padding-block-start: 1rem;
+}
+html {
+    border: 10px solid teal;
+    border-radius: 1em;
+    min-height: 100vh;
+}
+
+p {
+    line-height: 1.5;
+}
+
+[data-status-bar] {
+    font-size: 80%;
+    sbackground-color: teal;
+    border-top: 0.1rem solid teal;
+    border-bottom: 0.1rem solid teal;
+    padding-block: 0.25rem;
+    padding-inline: 0.5rem;
+    display: flex;
+    justify-content: space-between;
+}
+[data-reveal-info=""] {
+    text-decoration: line-through;
+    visibility: hidden;
+}
+[data-reveal-info]::after {
+    content: " " attr(data-reveal-info);
+}
