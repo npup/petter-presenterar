@@ -15,27 +15,22 @@ export class Presentation {
 
     static create(name: string, options: Partial<PresentationOptions> = {}) {
         const parsedOptions = PresentationOptionsSchema.parse(options ?? {});
-        const presentation = new Presentation(
-            Presentation.#CONSTRUCTOR_TOKEN,
-            name,
-            parsedOptions,
-        );
-        return presentation;
+        return new Presentation(Presentation.#CONSTRUCTOR_TOKEN, name, parsedOptions);
     }
+
     constructor(token: Symbol, name: string, options: PresentationOptions) {
         if (token !== Presentation.#CONSTRUCTOR_TOKEN) {
-            throw Error(
-                "Do not use the Presentation constructor. Use Presentation.create(...)",
-            );
+            throw Error("Do not use the Presentation constructor. Use Presentation.create(...)");
         }
-        const { lang, author, pages } = options;
         name = name.trim();
         const presentationId = name.toLowerCase().replace(/\s+/g, "-");
+        const { lang, author, pages } = options;
+
         this.#LS_KEY = `${Presentation.#LS_PREFIX}:presentation:${presentationId}`;
         this.#name = name;
+        this.#id = presentationId;
         this.#lang = lang;
         this.#author = author;
-        this.#id = presentationId;
         this.#pages = pages;
 
         // default values
@@ -49,7 +44,6 @@ export class Presentation {
             speakerNotesHTML: "",
             pageRevealItemsCount: 0,
         };
-        console.log("SET INITIAL STATE", this.#state, pages.length);
     }
 
     toggleShowSpeakerNotes() {
@@ -66,16 +60,13 @@ export class Presentation {
             root.removeAttribute(attr);
         }
     }
-    #handleStorageEvent(event: StorageEvent) {
-        console.info("storage event", event);
-    }
+
     #LS_KEY: string;
     #name: string;
     #id: string;
     #lang: string;
     #author: string;
     #pages: Page[];
-
     #state: PresentationState;
 
     addPage(name: string, title: string): Presentation {
@@ -83,9 +74,7 @@ export class Presentation {
             name,
             title,
         });
-        if (
-            this.#state.currentRevealedItemIndices.length < this.#pages.length
-        ) {
+        if (this.#state.currentRevealedItemIndices.length < this.#pages.length) {
             this.#state.currentRevealedItemIndices.push(-1);
         }
         return this;
@@ -107,76 +96,58 @@ export class Presentation {
         return this.#pages;
     }
 
-    getState(
-        prop: "currentPage" | "isShowSpeakerNotes" | "currentRevealedItemIdx",
-    ) {
-        const currentPage = this.#state.currentPage;
-        switch (prop) {
-            case "currentPage":
-                return currentPage;
-            case "isShowSpeakerNotes":
-                return this.#state.isShowSpeakerNotes;
-            case "currentRevealedItemIdx":
-                return (
-                    this.#state.currentRevealedItemIndices[currentPage] ?? -1
-                );
-        }
+    // props from state
+    get currentPageNr() {
+        return this.#state.currentPage;
     }
-    setState(prop: UpdateProp) {
-        let currentPage =
-            prop.name == "currentPage" ? prop.value : this.#state.currentPage;
-        switch (prop.name) {
-            case "currentPage":
-                this.#state.currentPage = currentPage;
-                break;
-            case "isShowSpeakerNotes":
-                this.#state.isShowSpeakerNotes = prop.value;
-                break;
-            case "currentRevealedItemIdx":
-                this.#state.currentRevealedItemIndices[currentPage] =
-                    prop.value;
-                break;
-        }
+    set currentPageNr(nr: number) {
+        this.#state.currentPage = nr;
     }
-    syncState(stateFromDb: PresentationState) {
-        console.log("syncing state to", stateFromDb);
-        this.#state = stateFromDb;
+
+    get isShowSpeakerrNotes() {
+        return this.#state.isShowSpeakerNotes;
+    }
+    set isShowSpeakerNotes(show: boolean) {
+        this.#state.isShowSpeakerNotes = show;
+    }
+    get speakerNotesHTML() {
+        return this.#state.speakerNotesHTML;
+    }
+    set speakerNotesHTML(html: string) {
+        this.#state.speakerNotesHTML = html;
+    }
+
+    get currentRevealedItemIdx() {
+        return this.#state.currentRevealedItemIndices[this.currentPageNr];
+    }
+    set currentRevealedItemIdx(idx: number) {
+        this.#state.currentRevealedItemIndices[this.currentPageNr] = idx;
+    }
+    get pageRevealItemsCount() {
+        return this.#state.pageRevealItemsCount;
+    }
+    set pageRevealItemsCount(count: number) {
+        this.#state.pageRevealItemsCount = count;
+    }
+
+    setState(newState: PresentationState) {
+        this.#state = newState;
     }
     writeState() {
-        console.info("write state", this.#state);
-        localStorage.setItem(
-            `${this.#LS_KEY}:state`,
-            JSON.stringify(this.#state),
-        );
+        localStorage.setItem(`${this.#LS_KEY}:state`, JSON.stringify(this.#state));
     }
     loadState() {
         const key = `${this.#LS_KEY}:state`;
-        console.info(`LOading state for "${key}"`, this.#state);
         try {
             const str = localStorage.getItem(key);
             if (str == null) {
                 throw Error();
             }
-            this.#state = JSON.parse(str);
-            console.log("and we got", this.#state, str);
+            this.setState(JSON.parse(str));
         } catch (err: unknown) {
-            console.error(
-                `Could not read state for "${key}", using default`,
-                err,
-            );
+            console.error(`Could not read state for "${key}", using default`, err);
             this.writeState();
         }
         this.#updateShowSpeakerNotes();
     }
-    get state(): PresentationState {
-        return this.#state;
-    }
 }
-
-type UpdateProp =
-    | { name: "currentPage"; value: number }
-    | {
-          name: "currentRevealedItemIdx";
-          value: number;
-      }
-    | { name: "isShowSpeakerNotes"; value: boolean };

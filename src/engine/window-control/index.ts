@@ -14,7 +14,7 @@ function init() {
         if (e.oldValue != e.newValue) {
             // uppdatera den lokala presentationens state
             // (data direkt från eventet, snabbare än att läsa själv från storage)
-            presentation.syncState(JSON.parse(e.newValue ?? "{}"));
+            presentation.setState(JSON.parse(e.newValue ?? "{}"));
             // uppdatera vyn
             updatePage();
         }
@@ -39,45 +39,32 @@ function registerKeyboardListener() {
                 return;
         }
 
-        const { currentPage } = presentation.state;
-        const currentRevealedItemIdx = presentation.getState(
-            "currentRevealedItemIdx",
-        ) as number;
+        const currentPageNr = presentation.currentPageNr;
+        const currentRevealedItemIdx = presentation.currentRevealedItemIdx;
 
         switch (e.key) {
             case "ArrowLeft":
-                if (currentPage == 0) {
+                if (currentPageNr == 0) {
                     // already on first page
                     return;
                 }
-                presentation.setState({
-                    name: "currentPage",
-                    value: currentPage - 1,
-                });
+                presentation.currentPageNr = currentPageNr - 1;
                 presentation.writeState();
                 break;
             case "ArrowRight":
-                if (currentPage == presentation.pages.length - 1) {
+                if (currentPageNr == presentation.pages.length - 1) {
                     // already on last page
                     return;
                 }
-                presentation.setState({
-                    name: "currentPage",
-                    value: currentPage + 1,
-                });
+                presentation.currentPageNr = currentPageNr + 1;
                 presentation.writeState();
                 break;
             case "ArrowDown":
-                if (
-                    currentRevealedItemIdx ==
-                    presentation.state.pageRevealItemsCount - 1
-                ) {
+                if (currentRevealedItemIdx == presentation.pageRevealItemsCount - 1) {
                     return;
                 }
-                presentation.setState({
-                    name: "currentRevealedItemIdx",
-                    value: currentRevealedItemIdx + 1,
-                });
+
+                presentation.currentRevealedItemIdx = currentRevealedItemIdx + 1;
                 presentation.writeState();
                 updatePage();
                 break;
@@ -85,10 +72,7 @@ function registerKeyboardListener() {
                 if (currentRevealedItemIdx == -1) {
                     return;
                 }
-                presentation.setState({
-                    name: "currentRevealedItemIdx",
-                    value: currentRevealedItemIdx - 1,
-                });
+                presentation.currentRevealedItemIdx = currentRevealedItemIdx - 1;
                 presentation.writeState();
                 updatePage();
                 break;
@@ -97,23 +81,20 @@ function registerKeyboardListener() {
 }
 
 function updatePage() {
-    const { pages } = presentation;
-    const { currentPage: pageNumber, speakerNotesHTML } = presentation.state;
+    const { pages, currentPageNr, speakerNotesHTML } = presentation;
 
     const speakerNotesElem = document.querySelector("[data-speaker-notes]");
     if (speakerNotesElem) {
         speakerNotesElem.innerHTML = speakerNotesHTML;
     }
 
-    const page = pages[pageNumber];
+    const page = pages[currentPageNr];
     const [prev, curr, next] = Array.from(
-        document.querySelectorAll<HTMLSpanElement>(
-            ".prev .label, .curr .label, .next .label",
-        ),
+        document.querySelectorAll<HTMLSpanElement>(".prev .label, .curr .label, .next .label"),
     );
 
-    const prevNr = pageNumber - 1;
-    const nextNr = pageNumber + 1;
+    const prevNr = currentPageNr - 1;
+    const nextNr = currentPageNr + 1;
     const prevPage = pages[prevNr];
     const nextPage = pages[nextNr];
 
@@ -124,12 +105,12 @@ function updatePage() {
     // any revealitems to track?
     const revealInfoAttr = "data-reveal-info";
     const revealElem = document.querySelector(`[${revealInfoAttr}]`);
-    if (presentation.state.pageRevealItemsCount == 0) {
+    if (presentation.pageRevealItemsCount == 0) {
         revealElem?.setAttribute(revealInfoAttr, "");
     } else {
         revealElem?.setAttribute(
             revealInfoAttr,
-            `${(presentation.getState("currentRevealedItemIdx") as number) + 1}/${presentation.state.pageRevealItemsCount}`,
+            `${presentation.currentRevealedItemIdx + 1}/${presentation.pageRevealItemsCount}`,
         );
     }
 }

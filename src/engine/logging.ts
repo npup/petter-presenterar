@@ -1,26 +1,23 @@
 const PREFIX = "[presentation]:";
 
-export class CustomConsole {
-  static create(prefix: string) {
-    return new CustomConsole(prefix);
-  }
-  #prefix: string;
-  constructor(prefix = PREFIX) {
-    this.#prefix = prefix;
-  }
+class CustomLogger {
+    log: typeof console.log;
+    info: typeof console.info;
+    warn: typeof console.warn;
+    error: typeof console.error;
 
-  log(...args: any[]) {
-    console.log.apply(console, [this.#prefix, ...args]);
-  }
-  info(...args: any[]) {
-    console.info.apply(console, [this.#prefix, ...args]);
-  }
-  warn(...args: any[]) {
-    console.warn.apply(console, [this.#prefix, ...args]);
-  }
-  error(...args: any[]) {
-    console.error.apply(console, [this.#prefix, ...args]);
-  }
+    static create(prefix: string) {
+        return new CustomLogger(prefix);
+    }
+
+    constructor(prefix: string = PREFIX) {
+        this.log = console.log.bind(console, prefix);
+        this.info = console.info.bind(console, prefix);
+        this.warn = console.warn.bind(console, prefix);
+        this.error = console.error.bind(console, prefix);
+    }
 }
 
-window.Console = new CustomConsole();
+window.Logger = new CustomLogger();
+
+console.log("Added Logger to window!");

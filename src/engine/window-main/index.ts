@@ -5,13 +5,14 @@ import { logPresentation } from "@/console";
 function init() {
     logPresentation("DOMContentLoaded");
     updatePageFromStorage();
-    startListeningForStorageEvents();
+    window.addEventListener("storage", handleStorageEvent);
+    startListeningForKeyboardEvents();
 }
 
 window.addEventListener("DOMContentLoaded", init);
 
 function updatePageFromStorage() {
-    // presentation is created in memory, update its state from LS
+    // presentation is created in memory, so first we update its state from LS
     presentation.loadState();
 
     /*
@@ -19,34 +20,25 @@ function updatePageFromStorage() {
         - if there is any revealIdx stored, update the page with it
         - the control window gets a storage event from the update (writeState).
     */
-    const pageNrFromURL = getPageNrFromURL(
-        new URL(window.location.pathname, window.location.origin),
-    );
+    const pageNrFromURL = getPageNrFromURL(new URL(window.location.pathname, window.location.origin));
 
     // page nr
-    if (presentation.state.currentPage != pageNrFromURL) {
-        presentation.state.currentPage = pageNrFromURL;
+    if (presentation.currentPageNr != pageNrFromURL) {
+        presentation.currentPageNr = pageNrFromURL;
     }
 
     // speaker notes
-    const speakerNotesHTML = (
-        document.querySelector("[data-speaker-notes]")?.innerHTML ?? ""
-    ).trim();
-    if (presentation.state.speakerNotesHTML != speakerNotesHTML) {
-        presentation.state.speakerNotesHTML = speakerNotesHTML;
+    const speakerNotesHTML = (document.querySelector("[data-speaker-notes]")?.innerHTML ?? "").trim();
+    if (presentation.speakerNotesHTML != speakerNotesHTML) {
+        presentation.speakerNotesHTML = speakerNotesHTML;
     }
 
     // reveal-items
-    const revealItems = Array.from(
-        document.querySelectorAll<HTMLElement>("[data-reveal-item]"),
-    );
-    presentation.state.pageRevealItemsCount = revealItems.length;
+    const revealItems = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal-item]"));
+    presentation.pageRevealItemsCount = revealItems.length;
     if (revealItems.length > 0) {
         // visa alla som redan är att visa
-        let lastRevealedIdx =
-            presentation.state.currentRevealedItemIndices[
-                presentation.state.currentPage
-            ];
+        let lastRevealedIdx = presentation.currentRevealedItemIdx;
 
         for (let idx = 0; idx < revealItems.length; idx++) {
             if (idx > lastRevealedIdx) {
@@ -55,80 +47,75 @@ function updatePageFromStorage() {
             const item = revealItems[idx];
             item.setAttribute("data-reveal-item", "shown");
         }
-
-        // lyssna efter keyboard
-        document.addEventListener("keydown", revealHandler);
-        function revealHandler(e: KeyboardEvent) {
-            switch (e.key) {
-                case "ArrowDown":
-                case "ArrowUp":
-                    break;
-                default:
-                    return;
-            }
-            e.preventDefault();
-            let nextIdx =
-                presentation.state.currentRevealedItemIndices[
-                    presentation.state.currentPage
-                ];
-            if (e.key == "ArrowDown") {
-                if (nextIdx < revealItems.length - 1) {
-                    nextIdx += 1;
-                    revealItems[nextIdx].setAttribute(
-                        "data-reveal-item",
-                        "shown",
-                    );
-                } else {
-                    return;
-                }
-            } else if (e.key == "ArrowUp") {
-                if (nextIdx > -1) {
-                    revealItems[nextIdx].setAttribute("data-reveal-item", "");
-                    nextIdx -= 1;
-                } else {
-                    return;
-                }
-            }
-            presentation.setState({
-                name: "currentRevealedItemIdx",
-                value: nextIdx,
-            });
-            presentation.writeState();
-        }
     }
 
     // updates the control window via a storage event
     presentation.writeState();
 }
 
-function startListeningForStorageEvents() {
-    window.addEventListener("storage", (e) => {
-        logPresentation("storage event", e);
-        const { currentPage } = presentation.state;
-        const lastRevealedIdx = presentation.getState(
-            "currentRevealedItemIdx",
-        ) as number;
+function handleStorageEvent(e: StorageEvent) {
+    const currentPageNr = presentation.currentPageNr;
+    const lastRevealedIdx = presentation.currentRevealedItemIdx;
 
-        presentation.loadState();
+    presentation.loadState();
 
-        const { currentPage: idx } = presentation.state;
-        if (currentPage != idx) {
-            const page = presentation.pages[idx];
-            location.href = `${idx}_${page.name}`;
-        } else if (
-            lastRevealedIdx !=
-            (presentation.getState("currentRevealedItemIdx") as number)
-        ) {
-            const x = presentation.getState("currentRevealedItemIdx") as number;
-            const revealItems = Array.from(
-                document.querySelectorAll<HTMLElement>("[data-reveal-item]"),
-            );
-            for (let idx = 0; idx < revealItems.length; idx++) {
-                const item = revealItems[idx];
-                item.setAttribute("data-reveal-item", idx <= x ? "shown" : "");
+    const { currentPageNr: idx } = presentation;
+    if (currentPageNr != idx) {
+        const page = presentation.pages[idx];
+        location.href = `${idx}_${page.name}`;
+    } else if (lastRevealedIdx != presentation.currentRevealedItemIdx) {
+        const x = presentation.currentRevealedItemIdx;
+        const revealItems = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal-item]"));
+        for (let idx = 0; idx < revealItems.length; idx++) {
+            const item = revealItems[idx];
+            item.setAttribute("data-reveal-item", idx <= x ? "shown" : "");
+        }
+    }
+}
+
+function startListeningForKeyboardEvents() {
+    const revealItems = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal-item]"));
+    // sätt upp lyssnare efter keyboard
+    document.addEventListener("keydown", function (e: KeyboardEvent) {
+        switch (e.key) {
+            case "ArrowDown":
+            case "ArrowUp":
+                handleReveal(e.key);
+                break;
+            case "ArrowLeft":
+            case "ArrowRight":
+                handleNav(e.key);
+                break;
+            default:
+                return;
+        }
+        e.preventDefault();
+    });
+
+    function handleReveal(key: "ArrowUp" | "ArrowDown") {
+        let nextIdx = presentation.currentRevealedItemIdx;
+        if (key == "ArrowDown") {
+            if (nextIdx < revealItems.length - 1) {
+                nextIdx += 1;
+                revealItems[nextIdx].setAttribute("data-reveal-item", "shown");
+            } else {
+                return;
+            }
+        } else if (key == "ArrowUp") {
+            if (nextIdx > -1) {
+                revealItems[nextIdx].setAttribute("data-reveal-item", "");
+                nextIdx -= 1;
+            } else {
+                return;
             }
         }
-    });
+        presentation.currentRevealedItemIdx = nextIdx;
+        presentation.writeState();
+    }
+
+    function handleNav(key: "ArrowLeft" | "ArrowRight") {
+        console.info("No nav yet", key);
+    }
 }
 
 document.addEventListener("keyup", (e) => {
@@ -142,11 +129,7 @@ const controlPage = `${window.location.protocol}//${window.location.host}/contro
 const controlPopup = "popup=true, width=550, height=400";
 
 function openControlWindow() {
-    const controlWindow = window.open(
-        controlPage,
-        controlWindowName,
-        controlPopup,
-    );
+    const controlWindow = window.open(controlPage, controlWindowName, controlPopup);
     if (controlWindow == null) {
         return;
     }
